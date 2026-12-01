@@ -151,6 +151,7 @@ function buildTray() {
 // he's wearing/doing, gets his settings and any lines queued on the dashboard.
 // No config file = he just runs on his own, as before. (NISSE_CONFIG=path to test.)
 function readManaged() {
+  if (process.env.NISSE_USERDATA && !process.env.NISSE_CONFIG) return null; // a test run must not check in as the real nisse
   const file = process.env.NISSE_CONFIG || path.join(process.env.ProgramData || 'C:\\ProgramData', 'Nisse', 'buddy.json');
   try {
     const c = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));

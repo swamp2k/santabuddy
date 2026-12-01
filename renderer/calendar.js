@@ -7,7 +7,7 @@
   let data = {};
 
   const pad = (n) => String(n).padStart(2, '0');
-  const todayKey = () => { const d = new Date(); return `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+  const todayKey = () => { const d = B.today ? B.today() : new Date(); return `${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 
   /** The entry in effect on `key` (MM-DD): the latest one on or before it (before it, if `strict`), in December. */
   function entryFor(key, strict = false) {

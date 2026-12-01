@@ -23,7 +23,7 @@
   }
 
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const busy = () => B.state.dragging || ['held', 'tumble', 'dizzy', 'unwrap', 'light-candle', 'peekaboo'].includes(B.state.action?.name) || B.ui.talking();
+  const busy = () => B.state.dragging || B.state.action?.def.scene || ['held', 'tumble', 'dizzy', 'unwrap', 'light-candle', 'peekaboo'].includes(B.state.action?.name) || B.ui.talking();
 
   async function pump() {
     if (pumping) return;

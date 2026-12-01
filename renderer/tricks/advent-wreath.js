@@ -125,7 +125,7 @@
   function tryLight() {
     if (!pending() || B.ui.isOpen()) return false;
     const busy = ['held', 'tumble', 'dizzy', 'sleep', 'unwrap', 'light-candle', 'peekaboo', 'eat'];
-    if (B.state.dragging || busy.includes(B.state.action?.name)) return false;
+    if (B.state.dragging || B.state.action?.def.scene || busy.includes(B.state.action?.name)) return false;
     say(B.pick(['Oh! It\'s Advent Sunday!', 'Wait! Today is a candle day!']), 1600);
     B.do('run', { x: standX(), then: 'light-candle' });
     return true;

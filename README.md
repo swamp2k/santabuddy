@@ -52,6 +52,13 @@ tricks and ⚙️ has name, size, chattiness and a random outfit.
   Advent Sunday. Each Advent Sunday he walks over and lights the next candle
   (he catches up if the PC was off). Lit candles burn a little shorter every day.
 
+- **December story** (`december-story.js`): the sledge that grows next to the
+  stocking, the missing sock, tiny day. What happens when is under `"story"` in
+  `calendar.json` (`scene` is `build`, `sock`, `mitt` or `tiny`; `sledge`, `foot`
+  and `size` are the result; `title` is what pcwatch shows). It follows the date
+  only. He plays the scene the first time the mouse moves that day; if nobody saw
+  it he says `recap` later. `Buddy.story.reset()`, `Buddy.story.play(true)` to test.
+
 Testing another day: in a trick, `Buddy.today = () => new Date(2026, 11, 6)`.
 `Buddy.advent.reset()` puts the candles back.
 

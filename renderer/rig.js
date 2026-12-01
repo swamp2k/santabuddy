@@ -85,7 +85,7 @@
   }
 
   /** Screen px per container px. */
-  const px = () => B.config.scale * BASE;
+  const px = () => B.config.scale * BASE * (B.sizeFactor || 1);
 
   /** Put an item layer into one of the mounts. */
   function mount(where, src, id) {
@@ -147,6 +147,7 @@
 
   /** Is screen point (x,y) on him? Uses the rest-pose silhouette. */
   function hit(x, y) {
+    if (!B.rig.FEET) return false; // still loading
     const S = B.state, k = px();
     const F = B.rig.FEET;
     let lx = (x - S.x) / k + F.x, ly = (y - S.y) / k + F.y;

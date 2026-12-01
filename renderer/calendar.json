@@ -1,5 +1,5 @@
 {
-  "_help": "Keyed by December date (MM-DD). On each day he wears the most recent entry on or before today. hat / neck / hand are item ids from wardrobe.js ('none' = nothing). 'say' is said once when he wakes up that day. {kid} = Balder, {sleeps} = sleeps until Christmas Eve.",
+  "_help": "Keyed by December date (MM-DD). On each day he wears the most recent entry on or before today. hat / neck / hand are item ids from wardrobe.js ('none' = nothing). 'say' is said once when he wakes up that day. {kid} = Balder, {sleeps} = sleeps until Christmas Eve. 'story' at the bottom is what happens outside the present (tricks/december-story.js).",
   "12-01": { "hat": "hat-santa", "neck": "scarf", "hand": "none", "say": "December is here! Only {sleeps} sleeps until Christmas Eve!" },
   "12-03": { "hat": "hat-wool", "neck": "scarf", "hand": "lantern", "say": "It gets dark so early... good thing I have my lantern!" },
   "12-06": { "hat": "hat-santa", "neck": "none", "hand": "present", "say": "I found a present! Is it for you, {kid}?" },
@@ -9,5 +9,18 @@
   "12-16": { "hat": "hat-wool", "neck": "scarf", "hand": "porridge", "say": "Rice pudding! With a BIG lump of butter!" },
   "12-20": { "hat": "antlers", "neck": "none", "hand": "lantern", "say": "Only {sleeps} sleeps left, {kid}!" },
   "12-23": { "hat": "hat-santa", "neck": "scarf", "hand": "porridge", "say": "Little Christmas Eve! Porridge time!" },
-  "12-24": { "hat": "hat-santa", "neck": "scarf", "hand": "present", "say": "IT'S CHRISTMAS EVE!!! Glædelig jul, {kid}!" }
+  "12-24": { "hat": "hat-santa", "neck": "scarf", "hand": "present", "say": "IT'S CHRISTMAS EVE!!! Glædelig jul, {kid}!" },
+
+  "story": {
+    "12-05": { "title": "First plank of the secret project", "scene": "build", "sledge": 1, "say": "One plank! Don't touch. It's a PROJECT.", "recap": "I found a plank while you were away. Don't ask." },
+    "12-07": { "title": "His sock is missing (one bare foot)", "scene": "sock", "foot": "bare", "say": "My SOCK! Somebody took my sock! And I can't wear a boot without a sock!", "recap": "Yes, I have a bare foot. My sock is GONE. I don't want to talk about it." },
+    "12-08": { "title": "Second plank, tied on with... something stripy", "scene": "build", "sledge": 2, "say": "Two planks! I found something nice and stretchy to tie them with.", "recap": "I hammered my thumb while you were away. We don't talk about it." },
+    "12-09": { "title": "Oven mitt on the cold foot", "scene": "mitt", "foot": "mitt", "say": "Ta-daa! An oven mitt! My toes are toasty now.", "recap": "It's an oven mitt. On my foot. It's very modern." },
+    "12-10": { "title": "Tiny day: he is tiny until midnight", "scene": "tiny", "size": 0.32, "say": "Why did everything get so BIG?!" },
+    "12-12": { "title": "The project gets a seat (or is it a table?)", "scene": "build", "sledge": 3, "say": "Now you can sit on it! It's not a chair though. Keep guessing!", "recap": "I built more. No, it's not a table." },
+    "12-15": { "title": "The project gets runners", "scene": "build", "sledge": 4, "say": "Runners! Now it can go FAST. Have you guessed it, {kid}?", "recap": "It has runners now! I tested them. With my nose." },
+    "12-17": { "title": "The project gets a rope", "scene": "build", "sledge": 5, "say": "A rope to pull it with! Who wants to pull? Not me!", "recap": "I tied a rope on. And then I tied myself on. Took all night." },
+    "12-19": { "title": "The sledge is painted red and finished", "scene": "build", "sledge": 6, "say": "Finished! It's a SLEDGE! I made it all by myself!", "recap": "I painted the sledge! And the floor. And a bit of my beard." },
+    "12-21": { "title": "The boot is back on", "scene": "mitt", "foot": "boot", "say": "I found a spare sock! Boot on! Ahhh.", "recap": "I found a spare sock. All good!" }
+  }
 }

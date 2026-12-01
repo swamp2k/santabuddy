@@ -292,7 +292,7 @@
     B.rig.el.style.transform = `translate(${S.x - F.x * k}px, ${S.y - F.y * k}px) scale(${k})`;
     const sh = document.getElementById('shadow');
     const lift = B.clamp((B.ground() - S.y) / 400, 0, 1);
-    sh.style.transform = `translate(${S.x}px, ${B.ground() - 4}px) translate(-50%,-50%) scale(${sc * (1 - lift * 0.6)})`;
+    sh.style.transform = `translate(${S.x}px, ${B.ground() - 4}px) translate(-50%,-50%) scale(${sc * (B.sizeFactor || 1) * (1 - lift * 0.6)})`;
     sh.style.opacity = String(0.35 * (1 - lift * 0.8));
     B.ui.follow();
   }
