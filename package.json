@@ -1,6 +1,6 @@
 {
   "name": "balders-nisse",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A little Christmas buddy that lives on Balder's desktop",
   "main": "main.js",
   "private": true,

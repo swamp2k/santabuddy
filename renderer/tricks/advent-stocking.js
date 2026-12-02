@@ -16,6 +16,8 @@
     #stocking.full { animation: sway 3.2s ease-in-out infinite; }
     #stocking.wiggle .gift { animation: hop .6s ease-out; }
     #stocking:hover { filter: brightness(1.08); }
+    #stocking { transition: opacity .8s, visibility 0s; }
+    #stocking.away { opacity: 0; visibility: hidden; transition: opacity .8s, visibility 0s .8s; }
     @keyframes sway { 0%,100% { transform: rotate(-2deg) } 50% { transform: rotate(2deg) } }
     @keyframes hop { 0%,100% { transform: none } 30% { transform: translateY(-22%) rotate(-8deg) } 60% { transform: translateY(-6%) rotate(6deg) } }
   `;
@@ -48,7 +50,8 @@
     el.style.top = B.ground() - h - 30 * s() + 'px';
   }
   const full = () => !B.calendar.gift().opened;
-  function refresh() { place(); el.classList.toggle('full', full()); el.title = full() ? 'A present!' : 'Next present tomorrow'; }
+  // once today's present is opened he puts the stocking away until tomorrow
+  function refresh() { place(); el.classList.toggle('full', full()); el.classList.toggle('away', !full() && !el.classList.contains('taken')); el.title = 'A present!'; }
   const giftPos = () => { const r = el.getBoundingClientRect(); return { x: r.left + r.width * 0.46, y: r.top }; };
 
   window.addEventListener('resize', place);

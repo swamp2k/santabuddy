@@ -41,17 +41,24 @@ tricks and ⚙️ has name, size, chattiness and a random outfit.
 - **Advent stocking** (`advent-stocking.js`): a stocking in the bottom-right
   corner has a present every day. Click it: he runs over, shakes it, and
   unwraps it. Inside is that day's calendar entry, or a random surprise on
-  other days. `Buddy.stocking.reset()` puts today's present back (for testing).
+  other days. Once it's opened he puts the stocking away until tomorrow. `Buddy.stocking.reset()` puts today's present back (for testing).
 - **Rice pudding** (`porridge.js`): after 20 minutes he gets hungry and asks
   for it. Give him the bowl in the wardrobe and he eats it bite by bite.
 - **Peekaboo** (`peekaboo.js`): he sneaks off the edge of the screen and peeks
   back in. Move the mouse close or click him: BOO! He does it more when
   nobody has fed him for 40 minutes.
 
-- **Advent wreath** (`advent-wreath.js`): appears bottom-left on the 1st
-  Advent Sunday. Each Advent Sunday he walks over and lights the next candle
+- **Advent wreath** (`advent-wreath.js`): bottom-left, only on Sundays (and
+  until a missed candle is lit) from the 1st Advent Sunday. Each Advent Sunday he walks over and lights the next candle
   (he catches up if the PC was off). Lit candles burn a little shorter every day.
 
+- **Winter mischief** (`winter-mischief.js`): small events he does on his own,
+  at most one every 75 seconds: wrapping a present (more than half the time he
+  wraps himself instead), a reindeer visit (it bolts about a third of the time;
+  1 in 7 is Rudolph with a glowing nose), a snowball thrown at the mouse
+  pointer, a cookie heist (click him and he stuffs it all in), chasing his hat
+  in the wind (click the hat to give it back), a snow angel and the hiccups.
+  Test one with `Buddy.do('reindeer', { bolt: true, rudolph: true })`.
 - **December story** (`december-story.js`): the sledge that grows next to the
   stocking, the missing sock, tiny day. What happens when is under `"story"` in
   `calendar.json` (`scene` is `build`, `sock`, `mitt` or `tiny`; `sledge`, `foot`

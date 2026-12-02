@@ -1,6 +1,7 @@
 // Advent wreath: sits in the bottom-left corner from the 1st Advent Sunday.
 // One more candle every Advent Sunday. On the day a new candle is due, the
-// nisse walks over and lights it himself. Lit candles burn a little shorter
+// nisse walks over and lights it himself. The wreath is only out on Sundays
+// (and until a missed candle is lit); the rest of the week it is put away. Lit candles burn a little shorter
 // every day, like a real wreath.
 // Test another day: Buddy.today = () => new Date(2026, 11, 6); Buddy.advent.refresh()
 (function (B) {
@@ -29,8 +30,8 @@
 
   const css = document.createElement('style');
   css.textContent = `
-    #wreath { position: fixed; z-index: 0; cursor: pointer; display: none; }
-    #wreath.season { display: block; }
+    #wreath { position: fixed; z-index: 0; cursor: pointer; opacity: 0; visibility: hidden; transform: translateY(30%); transition: opacity .8s, transform .8s, visibility 0s .8s; }
+    #wreath.season { opacity: 1; visibility: visible; transform: none; transition: opacity .8s, transform .8s; }
     #wreath:hover { filter: brightness(1.08); }
     #wreath svg { width: 100%; height: 100%; overflow: visible; }
     #wreath .flame { transform-box: fill-box; transform-origin: 50% 100%; opacity: 0; transition: opacity .4s; }
@@ -99,8 +100,9 @@
     el.style.left = '14px';
     el.style.top = B.ground() - h - 4 * sc() + 'px';
   }
-  function refresh() { el.classList.toggle('season', inSeason()); place(); draw(); }
   const pending = () => inSeason() && due() > litCount();
+  const out = () => inSeason() && (now().getDay() === 0 || pending());
+  function refresh() { el.classList.toggle('season', out()); place(); draw(); }
   /** where candle i's wick is on screen */
   function wick(i) {
     const r = el.getBoundingClientRect(), k = r.width / 160;
@@ -158,6 +160,7 @@
         draw();
         say(LINES[a.d.i] || LINES[3], 3400);
         B.emit('candle', a.d.i + 1);
+        setTimeout(refresh, 60000); // a candle caught up on a weekday: put it away again
       }
       if (a.t > 1.3) { pose.tilt = -8 * Math.max(0, 1 - (a.t - 1.3) * 2); pose.bob = Math.abs(Math.sin(a.t * 8)) * 4; }
       if (a.d.lit && due() > litCount()) { a.d.i = litCount(); a.d.struck = a.d.lit = false; a.t = 0.5; return false; } // PC was off: catch up
