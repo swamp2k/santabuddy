@@ -24,7 +24,16 @@ fs.rmSync(path.join(out, 'resources', 'default_app.asar'), { force: true });
 
 const app = path.join(out, 'resources', 'app');
 fs.mkdirSync(app, { recursive: true });
-for (const f of ['main.js', 'preload.js']) fs.copyFileSync(path.join(root, f), path.join(app, f));
+for (const f of ['main.js', 'preload.js', 'fullscreen.js']) fs.copyFileSync(path.join(root, f), path.join(app, f));
+// koffi (fullscreen.js uses it to see fullscreen apps) plus its Windows x64 binary
+for (const mod of ['koffi', '@koromix/koffi-win32-x64']) {
+  const src = path.join(root, 'node_modules', mod);
+  if (!fs.existsSync(src)) {
+    console.error(`node_modules/${mod} is missing: run npm install first (on Windows x64)`);
+    process.exit(1);
+  }
+  fs.cpSync(src, path.join(app, 'node_modules', mod), { recursive: true });
+}
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 fs.writeFileSync(path.join(app, 'package.json'), JSON.stringify({
   name: pkg.name, productName: 'Nisse', version: pkg.version, description: pkg.description, main: pkg.main, private: true,

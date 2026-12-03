@@ -13,6 +13,13 @@ Quit or reload him from the tray icon (the little nisse face by the clock).
 He starts with Windows (on by default, and it follows the folder if you move it; untick
 **Start with Windows** in the tray menu to stop that).
 
+Fullscreen things come first: while a game, a fullscreen video or a slideshow
+is in front on the main screen he hides (and pauses), and he's back a few
+seconds after it closes. `fullscreen.js` checks this every 1.5 seconds through
+[koffi](https://koffi.dev/) (direct Windows calls). Fullscreen on a second
+screen doesn't bother him, and a maximized window doesn't count. If koffi is
+missing he just stays on top like before.
+
 If something seems broken, run `npm run dev`: everything he logs, including
 errors with the file and line, goes to `dev.log`. A trick that crashes is
 switched off and logged, and he keeps going. If the whole page crashes he
@@ -84,6 +91,7 @@ art/source/sheet.jpg        the character sheet (Gemini)
 art/tools/build_layers.py   cuts the sheet into layers  ->  python art/tools/build_layers.py
 art/tools/preview.py        contact sheet of all layers/outfits, for checking
 main.js / preload.js        Electron: transparent click-through window, tray, file access
+fullscreen.js               spots fullscreen apps so he can step aside (koffi, Windows only)
 renderer/
   art/                      built layers: legL, legR, body, head + one per item (512 canvas, 2x webp)
   art/layers.json           joints (hips, neck, eyes...), hit mask, colours
@@ -123,7 +131,8 @@ container px). Expressions: `normal happy laugh surprised sleep dizzy`.
 pcwatch installs and runs the nisse on other family PCs (the 🎅 Buddy tab on
 each PC's page). Getting a new version out:
 
-1. Bump `version` in `package.json`, then `npm run package`. That builds
+1. Bump `version` in `package.json`, then `npm install` and `npm run package`
+   (on Windows x64, so koffi's Windows binary is there). That builds
    `dist/Nisse-win-x64.zip` (Electron renamed to `Nisse.exe`, the app in
    `resources/app`).
 2. Make a GitHub Release on this repo and attach that zip. pcwatch always

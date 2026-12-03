@@ -4,6 +4,7 @@
 const { app, BrowserWindow, screen, ipcMain, Tray, Menu, nativeImage } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const fullscreen = require('./fullscreen');
 
 let win = null;
 let tray = null;
@@ -85,6 +86,23 @@ function createWindow() {
   screen.on('display-metrics-changed', fitToScreen);
   screen.on('display-added', fitToScreen);
   screen.on('display-removed', fitToScreen);
+}
+
+// A fullscreen game, video or slideshow comes first: while one is in front he
+// hides (and his animation pauses), then comes back on top once it's gone.
+function stepAside(on) {
+  if (!win) return;
+  if (on) {
+    win.setAlwaysOnTop(false);
+    win.hide();
+    win.webContents.setBackgroundThrottling(true);
+  } else {
+    win.webContents.setBackgroundThrottling(false);
+    fitToScreen();
+    win.showInactive();
+    win.setAlwaysOnTop(true, 'screen-saver');
+  }
+  console.log('[main] fullscreen app', on ? 'in front: stepping aside' : 'gone: back on top');
 }
 
 function send(command) {
@@ -219,6 +237,7 @@ ipcMain.handle('list-tricks', () => {
 
 app.whenReady().then(() => {
   createWindow();
+  fullscreen.watch(win, stepAside);
   syncAutostart();
   buildTray();
   if (managed) win.webContents.once('did-finish-load', () => setTimeout(syncRemote, 8000));
