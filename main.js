@@ -1,7 +1,7 @@
 // Electron main process: one big transparent, click-through window that covers
 // the screen (minus the taskbar). The nisse lives inside it. Clicks only get
 // caught when the mouse is actually over the nisse or one of his menus.
-const { app, BrowserWindow, screen, ipcMain, Tray, Menu, nativeImage } = require('electron');
+const { app, BrowserWindow, screen, ipcMain, Tray, Menu, nativeImage, powerMonitor } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const fullscreen = require('./fullscreen');
@@ -88,21 +88,97 @@ function createWindow() {
   screen.on('display-removed', fitToScreen);
 }
 
-// A fullscreen game, video or slideshow comes first: while one is in front he
-// hides (and his animation pauses), then comes back on top once it's gone.
-function stepAside(on) {
+// Fullscreen / borderless handling: hide while a fullscreen app is in front,
+// except for brief 5-8 s click-through pop-ups at 70% scale every 15 minutes.
+// Test overrides: NISSE_POPUP_INTERVAL_MS, NISSE_POPUP_DURATION_MS, or buddy.json fields.
+let inFullscreen = false;
+let fsStartAt = 0;
+let peekActive = false;
+let peekScheduleTimer = null;
+let peekEndTimer = null;
+let lastFgInfo = { process: null, category: null, label: null };
+
+function popupTiming() {
+  const intervalMs = Math.max(5000, Number(process.env.NISSE_POPUP_INTERVAL_MS || (managed && managed.popup_interval_ms) || 15 * 60 * 1000));
+  const fixedDur = Number(process.env.NISSE_POPUP_DURATION_MS || (managed && managed.popup_duration_ms) || 0);
+  const minMs = fixedDur > 0 ? fixedDur : Math.max(2000, Number((managed && managed.popup_min_ms) || 5000));
+  const maxMs = fixedDur > 0 ? fixedDur : Math.max(minMs, Number((managed && managed.popup_max_ms) || 8000));
+  return { intervalMs, minMs, maxMs };
+}
+
+function clearPeekTimers() {
+  clearTimeout(peekScheduleTimer); peekScheduleTimer = null;
+  clearTimeout(peekEndTimer); peekEndTimer = null;
+}
+
+function scheduleFullscreenPeek() {
+  clearTimeout(peekScheduleTimer);
+  if (!inFullscreen || !win) return;
+  const { intervalMs } = popupTiming();
+  peekScheduleTimer = setTimeout(triggerFullscreenPeek, intervalMs);
+}
+
+function triggerFullscreenPeek() {
+  if (!inFullscreen || !win) return;
+  const { minMs, maxMs } = popupTiming();
+  const duration = Math.round(minMs + Math.random() * (maxMs - minMs));
+  const minutes = Math.max(1, Math.round((Date.now() - fsStartAt) / 60000));
+  peekActive = true;
+  win.webContents.setBackgroundThrottling(false);
+  fitToScreen();
+  win.setIgnoreMouseEvents(true, { forward: true });
+  win.showInactive();
+  win.setAlwaysOnTop(true, 'screen-saver');
+  win.webContents.send('fullscreen-peek', {
+    active: true,
+    duration,
+    minutes,
+    scale: 0.7,
+    process: lastFgInfo.process,
+    category: lastFgInfo.category,
+    label: lastFgInfo.label,
+  });
+  console.log(`[main] fullscreen peek for ${duration}ms (session ~${minutes}m, app=${lastFgInfo.process || 'unknown'})`);
+  clearTimeout(peekEndTimer);
+  peekEndTimer = setTimeout(() => {
+    peekActive = false;
+    if (win) {
+      win.webContents.send('fullscreen-peek', { active: false });
+      if (inFullscreen) {
+        win.setAlwaysOnTop(false);
+        win.hide();
+        win.webContents.setBackgroundThrottling(true);
+      }
+    }
+    if (inFullscreen) scheduleFullscreenPeek();
+  }, duration);
+}
+
+function stepAside(on, info) {
   if (!win) return;
+  if (info) lastFgInfo = info;
   if (on) {
+    inFullscreen = true;
+    fsStartAt = Date.now();
+    peekActive = false;
+    clearPeekTimers();
     win.setAlwaysOnTop(false);
     win.hide();
     win.webContents.setBackgroundThrottling(true);
+    scheduleFullscreenPeek();
   } else {
+    inFullscreen = false;
+    fsStartAt = 0;
+    const wasPeek = peekActive;
+    peekActive = false;
+    clearPeekTimers();
+    if (wasPeek) win.webContents.send('fullscreen-peek', { active: false });
     win.webContents.setBackgroundThrottling(false);
     fitToScreen();
     win.showInactive();
     win.setAlwaysOnTop(true, 'screen-saver');
   }
-  console.log('[main] fullscreen app', on ? 'in front: stepping aside' : 'gone: back on top');
+  console.log('[main] fullscreen app', on ? `in front (${lastFgInfo.process || 'unknown'}): stepping aside` : 'gone: back on top');
 }
 
 function send(command) {
@@ -212,7 +288,9 @@ ipcMain.on('remote-status', (_e, status) => { remoteStatus = status && typeof st
 ipcMain.on('remote-said', (_e, id) => { if (typeof id === 'string' && !remoteAcks.includes(id)) remoteAcks.push(id); });
 
 ipcMain.on('set-clickable', (_e, on) => {
-  if (win) win.setIgnoreMouseEvents(!on, { forward: true });
+  if (!win) return;
+  if (peekActive) { win.setIgnoreMouseEvents(true, { forward: true }); return; }
+  win.setIgnoreMouseEvents(!on, { forward: true });
 });
 ipcMain.on('set-name', (_e, name) => tray && tray.setToolTip(name));
 ipcMain.on('quit', () => app.quit());
@@ -237,10 +315,23 @@ ipcMain.handle('list-tricks', () => {
 
 app.whenReady().then(() => {
   createWindow();
-  fullscreen.watch(win, stepAside);
+  fullscreen.watch(win, stepAside, {
+    onProcess: (info) => {
+      lastFgInfo = info;
+      if (win && !inFullscreen) win.webContents.send('foreground-app', info);
+    },
+  });
   syncAutostart();
   buildTray();
   if (managed) win.webContents.once('did-finish-load', () => setTimeout(syncRemote, 8000));
+  powerMonitor.on('resume', () => {
+    console.log('[main] system resumed: refreshing calendar & backing off remote sync');
+    if (win) win.webContents.send('system-resume');
+    if (managed) {
+      clearTimeout(remoteTimer);
+      remoteTimer = setTimeout(syncRemote, 5000);
+    }
+  });
 });
 app.on('second-instance', () => send('come'));
 app.on('window-all-closed', () => app.quit());

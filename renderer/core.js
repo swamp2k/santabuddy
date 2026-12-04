@@ -12,6 +12,9 @@ window.Buddy = (() => {
     listTricks: async () => [],
     readJSON: (name) => fetch(name).then((r) => r.json()),
     onCommand() {},
+    onFullscreenPeek() {},
+    onForegroundApp() {},
+    onSystemResume() {},
   };
 
   const listeners = {};
@@ -27,6 +30,8 @@ window.Buddy = (() => {
         kidName: 'Balder',  // who he talks to
         scale: 1.2,         // size on screen
         chatty: 1,          // 0 = quiet, 1 = normal, 2 = blabbermouth
+        soundEnabled: true, // synthesized Web Audio SFX
+        soundVolume: 0.45,  // 0..1 master volume
       },
       saved.config || {}
     ),
@@ -69,5 +74,56 @@ window.Buddy = (() => {
     lerp: (a, b, t) => a + (b - a) * t,
     ease: (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2),
   };
+
+  // Daily per-date state (YYYY-MM-DD) persisted in userData localStorage.
+  // Tracks risengrød feedings, mischief count, and wrapped-in-paper state.
+  const DAILY_KEY = 'buddy.daily';
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const localDateKey = () => {
+    const d = B.today ? B.today() : new Date();
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  };
+  function freshDaily(date) {
+    return { date, fedCount: 0, lastFedAt: null, mischiefCount: 0, wrapped: false };
+  }
+  function loadDaily() {
+    const today = localDateKey();
+    try {
+      const parsed = JSON.parse(localStorage.getItem(DAILY_KEY) || 'null');
+      if (parsed && parsed.date === today) return Object.assign(freshDaily(today), parsed);
+    } catch {}
+    const fresh = freshDaily(today);
+    try { localStorage.setItem(DAILY_KEY, JSON.stringify(fresh)); } catch {}
+    return fresh;
+  }
+  function saveDaily(st) {
+    try { localStorage.setItem(DAILY_KEY, JSON.stringify(st)); } catch {}
+    return st;
+  }
+  B.daily = {
+    today: localDateKey,
+    get: loadDaily,
+    recordFeed() {
+      const st = loadDaily();
+      st.fedCount++;
+      st.lastFedAt = Date.now();
+      return saveDaily(st);
+    },
+    recordMischief() {
+      const st = loadDaily();
+      st.mischiefCount++;
+      return saveDaily(st);
+    },
+    setWrapped(on) {
+      const st = loadDaily();
+      st.wrapped = !!on;
+      return saveDaily(st);
+    },
+    summary() {
+      const st = loadDaily();
+      return { date: st.date, fedCount: st.fedCount, mischiefCount: st.mischiefCount, wrapped: st.wrapped };
+    },
+  };
+
   return B;
 })();

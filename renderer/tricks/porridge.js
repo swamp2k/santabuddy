@@ -16,7 +16,16 @@
   B.hunger = {
     get hungry() { return minutesHungry() > HUNGRY_AFTER; },
     get cheeky() { return minutesHungry() > CHEEKY_AFTER && !hasBowl(); },
-    feed() { localStorage.setItem('buddy.fed', Date.now()); },
+    get mischiefMultiplier() {
+      const m = minutesHungry();
+      if (m > CHEEKY_AFTER && !hasBowl()) return 1.8;
+      if (m < HUNGRY_AFTER) return 0.55;
+      return 1;
+    },
+    feed() {
+      localStorage.setItem('buddy.fed', Date.now());
+      if (B.daily) B.daily.recordFeed();
+    },
     starve() { localStorage.setItem('buddy.fed', Date.now() - CHEEKY_AFTER * 60000 - 1); }, // for testing
   };
 
@@ -62,9 +71,10 @@
       if (bites >= BITES) {
         bites = 0;
         B.wear('hand', 'none');
+        if (B.sfx) B.sfx.porridgeServe();
         const h = B.headPos();
         for (let i = 0; i < 5; i++) B.fx.emit('heart', h.x + B.rand(-30, 30), h.y - 30);
-        say(B.pick(['All gone! Tak, {kid}! ❤️', '*burp* ...excuse me!', 'Best. Porridge. Ever.']), 2600);
+        say(B.pick(['All gone! Tak, {kid}! ❤️', '*burp* ...excuse me!', 'Best. Porridge. Ever. No mischief for a while!']), 2800);
         B.do('dance');
         return false;
       }
@@ -77,6 +87,7 @@
   B.on('wear', (slot, id) => {
     if (slot !== 'hand' || id !== 'porridge') return;
     bites = 0;
+    if (B.sfx) B.sfx.porridgeServe();
     if (B.hunger.hungry) { say(B.pick(['YES! Risengrød!', 'Porridge!! You are the best, {kid}!']), 2200); }
   });
 })(window.Buddy);

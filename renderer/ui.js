@@ -87,6 +87,8 @@
         <label>Name <input id="opt-name" maxlength="16" value="${B.config.name.replace(/"/g, '&quot;')}"></label>
         <label>Size <input id="opt-scale" type="range" min="0.5" max="2" step="0.05" value="${B.config.scale}"></label>
         <label>Chatty <input id="opt-chatty" type="range" min="0" max="2" step="0.5" value="${B.config.chatty}"></label>
+        <label>Sound <input id="opt-sound" type="checkbox" ${B.config.soundEnabled ? 'checked' : ''}></label>
+        <label>Volume <input id="opt-vol" type="range" min="0" max="1" step="0.05" value="${B.config.soundVolume ?? 0.45}"></label>
         <button class="item wide" data-random="1"><b>🎲</b>Surprise outfit!</button>
         <button class="item wide quit" data-quit="1"><b>👋</b>Bye for now (quit)</button>`;
     } else {
@@ -114,6 +116,8 @@
       q('opt-name').oninput = (e) => { B.config.name = e.target.value || 'Nisse'; B.api.setName(B.config.name); B.save(); panel.querySelector('.head span').textContent = `${B.config.name}'s settings`; };
       q('opt-scale').oninput = (e) => { B.config.scale = +e.target.value; B.resize(); B.save(); };
       q('opt-chatty').oninput = (e) => { B.config.chatty = +e.target.value; B.save(); };
+      q('opt-sound').onchange = (e) => { B.config.soundEnabled = !!e.target.checked; B.save(); if (B.config.soundEnabled && B.sfx) B.sfx.sleighBell(); };
+      q('opt-vol').oninput = (e) => { B.config.soundVolume = +e.target.value; B.save(); };
       panel.querySelector('[data-random]').onclick = () => { B.randomOutfit(); B.do('admire'); };
       panel.querySelector('[data-quit]').onclick = () => { B.ui.say('Bye bye!', 900); setTimeout(() => B.api.quit(), 900); };
     }

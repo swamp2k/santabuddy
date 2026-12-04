@@ -70,8 +70,8 @@
   function event(name, weight, def) {
     B.registerAction(name, Object.assign({}, def, {
       scene: true,
-      random: () => (ready() ? weight() * (B.config.chatty > 0 ? 1 : 0.5) : 0),
-      start(a, S) { mark(); a.d.props = []; if (def.start) def.start(a, S); },
+      random: () => (ready() ? weight() * (B.config.chatty > 0 ? 1 : 0.5) * (B.hunger ? B.hunger.mischiefMultiplier : 1) : 0),
+      start(a, S) { mark(); a.d.props = []; if (B.daily) B.daily.recordMischief(); if (def.start) def.start(a, S); },
       end(a, S) {
         a.d.props.forEach((p) => p.remove());
         S.noWalls = false;
@@ -125,6 +125,7 @@
         a.d.snip = (a.d.snip || 0) - dt;
         if (a.t > 0.5 && a.d.snip < 0) {
           a.d.snip = 0.55;
+          if (B.sfx) B.sfx.paperRustle();
           text(bx + rand(-30, 30) * k(), B.ground() - w * 0.9, pick(['snip', 'scrunch', 'rrrip', 'tape!']), '#4a6fb5', 15);
         }
         return false;
@@ -152,32 +153,41 @@
         a.d.done = true;
         a.d.box.style.display = 'none';
         wrapHim(true);
+        if (B.daily) B.daily.setWrapped(true);
+        if (B.sfx) B.sfx.mischief();
         confetti(S.x, S.y - 150 * k(), 10);
         say('Oh no. Oh no no no.', 1800);
       }
-      if (a.t < 10) {
+      if (a.t < 10 && !a.d.helped) {
         pose.legL = pose.legR = 0;
         pose.expr = a.t < 5 ? 'surprised' : 'sad';
         if (!S.airborne && a.t > 4 && a.t < 9.4 && (a.d.hop = (a.d.hop || 0) - dt) < 0) {
           a.d.hop = 0.75;
           B.launch(S.facing * 140 * sc(), -360 * Math.sqrt(sc()));
         }
-        if (!a.d.said && a.t > 5) { a.d.said = true; say(pick(['Mmmf! This is fine.', 'Help, {kid}! I\'m a present!', 'Don\'t open me until Christmas!']), 2600); }
+        if (!a.d.said && a.t > 5) { a.d.said = true; say(pick(['Mmmf! This is fine.', 'Help, {kid}! Click me, I\'m a present!', 'Don\'t open me until Christmas!']), 2600); }
         pose.tilt = S.airborne ? 0 : Math.sin(a.t * 7) * 4;
         return false;
       }
       if (!a.d.free) {
         a.d.free = true;
         wrapHim(false);
+        if (B.daily) B.daily.setWrapped(false);
+        if (B.sfx) B.sfx.paperRustle();
         confetti(S.x, S.y - 160 * k(), 30);
         B.fx.emit('bang', S.x, S.y - 300 * k());
-        say(pick(['I meant to do that.', 'Ta-daa! A nisse!', 'Wrapping is hard.']), 2200);
+        say(a.d.helped ? pick(['Phew! Thanks for unwrapping me, {kid}!', 'You saved me from the ribbon!']) : pick(['I meant to do that.', 'Ta-daa! A nisse!', 'Wrapping is hard.']), 2200);
+        a.d.freeAt = a.t;
       }
       pose.expr = 'laugh';
       pose.bob = Math.abs(Math.sin(a.t * 9)) * 6;
-      return a.t > 11.6;
+      return a.t - (a.d.freeAt || 10) > 1.6;
     },
-    end() { wrapHim(false); },
+    onClick(a) {
+      if (a.d.done && !a.d.ok && !a.d.free) { a.d.helped = true; return true; }
+      return false;
+    },
+    end() { wrapHim(false); if (B.daily) B.daily.setWrapped(false); },
   });
 
   // ======================= the reindeer =======================
@@ -278,6 +288,7 @@
         pose.expr = 'happy';
         if ((dir > 0 && deer.x >= a.d.stopX) || (dir < 0 && deer.x <= a.d.stopX)) {
           deer.x = a.d.stopX; deer.speed = 0;
+          if (B.sfx) B.sfx.sleighBell();
           if (a.d.red) { glow = glow || document.body.insertBefore(Object.assign(document.createElement('div'), { id: 'red-glow' }), document.body.firstChild); glow.classList.add('on'); }
           say(a.d.red ? pick(['RUDOLPH?! Look at that nose!', 'Rudolph! Your nose is glowing, {kid}, look!']) : pick([`Hello, ${a.d.name}! Who's a good reindeer?`, `${a.d.name}! You came to visit!`]), 2600);
           go('brush');
@@ -395,6 +406,7 @@
         if (p >= 1) {
           if (!a.d.miss) {
             a.d.landed = true; a.d.ball.style.display = 'none';
+            if (B.sfx) B.sfx.snowballSplat();
             snowBurst(a.d.to.x, a.d.to.y); text(a.d.to.x, a.d.to.y - 20, 'SPLAT!', '#4a6fb5', 20);
             say(pick(['GOTCHA!', 'Bullseye!', 'Snowball fight! Hahaha!']), 1800);
           } else if (!a.d.falling) {
@@ -408,6 +420,7 @@
           pose.head = -14; pose.expr = 'surprised';
           if (fp >= 1) {
             a.d.landed = true; a.d.ball.style.display = 'none';
+            if (B.sfx) B.sfx.snowballSplat();
             snowBurst(h.x, h.y + 30 * k(), 16); text(h.x, h.y - 10, 'BONK', '#4a6fb5', 18);
             S.squash = 0.8;
             say(pick(['...I meant to do that.', 'Snow in my hat. Great.']), 2200);
@@ -605,6 +618,7 @@
       const n = HICS.filter((t) => a.t >= t).length;
       if (n !== (a.d.n || 0)) {
         a.d.n = n; a.d.at = a.t;
+        if (B.sfx) B.sfx.hiccup();
         if (!S.airborne) B.launch(0, -300 * Math.sqrt(sc()));
         const h = B.headPos();
         text(h.x + S.facing * 60 * k(), h.y - 80 * k(), 'hic!', '#4a6fb5', 16);
@@ -616,5 +630,5 @@
     },
   });
 
-  B.mischief = { ready, reset() { lastAt = -GAP; } };
+  B.mischief = { ready, wrapHim, reset() { lastAt = -GAP; } };
 })(window.Buddy);

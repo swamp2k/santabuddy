@@ -145,6 +145,7 @@
         el.classList.remove('taken');
         const hand = { x: S.x - 125 * k * S.facing, y: S.y - 110 * k };
         burst(hand.x, hand.y);
+        if (B.sfx) B.sfx.stockingOpen();
         const entry = B.calendar.open();
         a.d.next = entry ? entry.do || 'admire' : B.pick(SURPRISES)();
         refresh();

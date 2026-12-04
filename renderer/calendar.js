@@ -43,9 +43,11 @@
     const e = apply(key);
     // say today's line once a day (in gift mode: when the present is opened)
     if (!cal.giftMode && e && e.date === key) sayOnce(e, 2500);
-    // roll over at midnight
+    // roll over at midnight (and immediately on system wake)
     let last = key;
-    setInterval(() => { const k = todayKey(); if (k !== last) { last = k; apply(k); B.emit('newday', k); } }, 60000);
+    const checkDay = () => { const k = todayKey(); if (k !== last) { last = k; apply(k); B.emit('newday', k); } };
+    setInterval(checkDay, 60000);
+    if (B.api.onSystemResume) B.api.onSystemResume(checkDay);
   }
 
   function sayOnce(e, delay = 0) {

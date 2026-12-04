@@ -16,6 +16,8 @@
     if (s.name) { B.config.name = s.name; B.api.setName(s.name); }
     if (typeof s.scale === 'number') B.config.scale = s.scale;
     if (typeof s.chatty === 'number') B.config.chatty = s.chatty;
+    if (typeof s.soundEnabled === 'boolean') B.config.soundEnabled = s.soundEnabled;
+    if (typeof s.soundVolume === 'number') B.config.soundVolume = B.clamp(s.soundVolume, 0, 1);
     B.save();
     localStorage.setItem(REV, String(s.rev));
     window.dispatchEvent(new Event('resize')); // stocking/wreath follow his size
@@ -62,7 +64,12 @@
   });
 
   // what he's wearing and doing, for the dashboard
-  const report = () => B.api.remoteStatus({ outfit: Object.assign({}, B.outfit), action: B.state.action?.name || null });
+  const report = () => B.api.remoteStatus({
+    outfit: Object.assign({}, B.outfit),
+    action: B.state.action?.name || null,
+    soundEnabled: !!B.config.soundEnabled,
+    daily: B.daily ? B.daily.summary() : null,
+  });
   setInterval(report, 30000);
   B.on('ready', report);
 })(window.Buddy);

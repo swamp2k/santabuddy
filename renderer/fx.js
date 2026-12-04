@@ -51,4 +51,100 @@
   }
 
   B.fx = { emit, update, TYPES };
+
+  // ---------- Synthesized Web Audio SFX (zero external assets) ----------
+  let audioCtx = null;
+  function getCtx() {
+    if (!B.config.soundEnabled || (B.config.soundVolume ?? 0.45) <= 0) return null;
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    try {
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch {
+      return null;
+    }
+  }
+  const vol = () => B.clamp(Number(B.config.soundVolume ?? 0.45), 0, 1);
+
+  function tone(ctx, freq, start, dur, { type = 'sine', gain = 0.2, freqEnd = null } = {}) {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, start);
+    if (freqEnd) osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), start + dur);
+    g.gain.setValueAtTime(0.0001, start);
+    g.gain.linearRampToValueAtTime(gain * vol(), start + Math.min(0.015, dur * 0.2));
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + dur + 0.02);
+  }
+
+  function noise(ctx, start, dur, { filter = 'bandpass', freq = 1800, q = 1.2, gain = 0.18 } = {}) {
+    const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const ch = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const f = ctx.createBiquadFilter();
+    f.type = filter;
+    f.frequency.setValueAtTime(freq, start);
+    f.Q.setValueAtTime(q, start);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(gain * vol(), start);
+    g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+    src.connect(f);
+    f.connect(g);
+    g.connect(ctx.destination);
+    src.start(start);
+    src.stop(start + dur + 0.02);
+  }
+
+  const sfx = {
+    sleighBell() {
+      const ctx = getCtx(); if (!ctx) return;
+      const t = ctx.currentTime;
+      [2637, 3136, 3520, 4186].forEach((hz, i) => tone(ctx, hz, t + i * 0.035, 0.24, { type: 'sine', gain: 0.09 }));
+    },
+    snowballSplat() {
+      const ctx = getCtx(); if (!ctx) return;
+      const t = ctx.currentTime;
+      noise(ctx, t, 0.14, { filter: 'bandpass', freq: 1100, q: 0.9, gain: 0.24 });
+      tone(ctx, 180, t, 0.11, { type: 'triangle', gain: 0.18, freqEnd: 55 });
+    },
+    hiccup() {
+      const ctx = getCtx(); if (!ctx) return;
+      const t = ctx.currentTime;
+      tone(ctx, 360, t, 0.09, { type: 'sine', gain: 0.16, freqEnd: 780 });
+    },
+    stockingOpen() {
+      const ctx = getCtx(); if (!ctx) return;
+      const t = ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((hz, i) => tone(ctx, hz, t + i * 0.075, 0.26, { type: 'triangle', gain: 0.14 }));
+    },
+    paperRustle() {
+      const ctx = getCtx(); if (!ctx) return;
+      const t = ctx.currentTime;
+      noise(ctx, t, 0.08, { filter: 'highpass', freq: 2400, q: 0.8, gain: 0.16 });
+      noise(ctx, t + 0.07, 0.1, { filter: 'bandpass', freq: 3200, q: 1.5, gain: 0.14 });
+    },
+    porridgeServe() {
+      const ctx = getCtx(); if (!ctx) return;
+      const t = ctx.currentTime;
+      tone(ctx, 880, t, 0.12, { type: 'sine', gain: 0.12 });
+      tone(ctx, 1174.66, t + 0.09, 0.22, { type: 'triangle', gain: 0.14 });
+    },
+    mischief() {
+      const ctx = getCtx(); if (!ctx) return;
+      const t = ctx.currentTime;
+      tone(ctx, 540, t, 0.16, { type: 'triangle', gain: 0.14, freqEnd: 290 });
+      tone(ctx, 720, t + 0.13, 0.09, { type: 'sine', gain: 0.11, freqEnd: 920 });
+    },
+    play(name) { if (typeof sfx[name] === 'function') sfx[name](); },
+  };
+  B.sfx = sfx;
 })(window.Buddy);
